@@ -1,5 +1,5 @@
 export const CACHE_TAG = {
-  SITE_SETTINGS: "site-settings",
+  EXAMPLE_CONTENT: "example-content",
 } as const;
 
 export type CacheTag = (typeof CACHE_TAG)[keyof typeof CACHE_TAG];
@@ -24,7 +24,19 @@ export const HTTP_STATUS = {
   NO_CONTENT: 204,
   BAD_REQUEST: 400,
   UNAUTHORIZED: 401,
+  NOT_FOUND: 404,
   INTERNAL_SERVER_ERROR: 500,
+} as const;
+
+export const API_HEADER = {
+  INTERNAL_KEY: "x-internal-key",
+  LANGUAGE: "x-language",
+  VISITOR_IP: "x-visitor-ip",
+} as const;
+
+export const FIELD_LIMITS = {
+  contactNameMax: 100,
+  contactMessageMax: 2000,
 } as const;
 
 export const JSON_CONTENT_TYPE = "application/json";

@@ -1,0 +1,44 @@
+@use "variables" as v;
+@use "mixins" as m;
+
+.card-grid {
+  @include m.unstyled-list;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: v.$space-xl;
+  margin-top: v.$space-2xl;
+
+  @include m.respond-below("laptop") {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @include m.respond-below("mobile") {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.card {
+  @include m.raised;
+  overflow: hidden;
+
+  &__image {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: m.token("surface-2");
+
+    img {
+      object-fit: cover;
+    }
+  }
+
+  &__body {
+    padding: v.$space-xl;
+    overflow-wrap: anywhere;
+  }
+
+  &__text {
+    margin-top: v.$space-xs;
+    color: m.token("text-muted");
+    white-space: pre-line;
+  }
+}

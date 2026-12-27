@@ -1,8 +1,10 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { unstable_rethrow } from "next/navigation";
 import {
   API_ERROR,
+  API_HEADER,
   CONTENT_CACHE_PROFILE,
   HTTP_METHOD,
   HTTP_STATUS,
@@ -10,32 +12,49 @@ import {
   type CacheTag,
   type HttpMethod,
 } from "./constants";
+import type { ErrorBody, FieldError, SuccessBody } from "./types";
+import type { Locale } from "@/i18n/config";
 
 export class ApiError extends Error {
   readonly status: number;
 
-  constructor(status: number, message: string) {
+  readonly fieldErrors: readonly FieldError[];
+
+  constructor(
+    status: number,
+    message: string,
+    fieldErrors: readonly FieldError[] = [],
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.fieldErrors = fieldErrors;
   }
 }
 
 interface RequestOptions {
+  locale: Locale;
+  visitorIp?: string;
   method?: HttpMethod;
   body?: unknown;
 }
 
 async function request<T>(
   path: string,
-  { method = HTTP_METHOD.GET, body }: RequestOptions = {},
+  { locale, visitorIp, method = HTTP_METHOD.GET, body }: RequestOptions,
 ): Promise<T> {
   const baseUrl = process.env.API_BASE_URL;
   if (!baseUrl) {
     throw new ApiError(HTTP_STATUS.NETWORK_FAILURE, API_ERROR.BASE_URL_MISSING);
   }
 
-  const headers: Record<string, string> = { Accept: JSON_CONTENT_TYPE };
+  const headers: Record<string, string> = {
+    Accept: JSON_CONTENT_TYPE,
+    [API_HEADER.LANGUAGE]: locale,
+  };
+  const internalKey = process.env.INTERNAL_API_KEY;
+  if (internalKey) headers[API_HEADER.INTERNAL_KEY] = internalKey;
+  if (visitorIp) headers[API_HEADER.VISITOR_IP] = visitorIp;
   if (body !== undefined) headers["Content-Type"] = JSON_CONTENT_TYPE;
 
   let response: Response;
@@ -50,49 +69,64 @@ async function request<T>(
   }
 
   if (!response.ok) {
-    throw new ApiError(response.status, await readErrorMessage(response));
+    throw await toApiError(response);
   }
 
   if (response.status === HTTP_STATUS.NO_CONTENT) return undefined as T;
 
   const rawBody = await response.text();
-  return (rawBody ? JSON.parse(rawBody) : undefined) as T;
+  if (!rawBody) return undefined as T;
+
+  return (JSON.parse(rawBody) as SuccessBody<T>).data;
 }
 
-async function readErrorMessage(response: Response): Promise<string> {
+async function toApiError(response: Response): Promise<ApiError> {
   try {
-    const payload = (await response.json()) as {
-      message?: string | string[];
-      error?: string;
-    };
-
-    if (Array.isArray(payload.message)) return payload.message.join(". ");
-    return payload.message ?? payload.error ?? response.statusText;
+    const { message, errors } = (await response.json()) as ErrorBody;
+    return new ApiError(
+      response.status,
+      message ?? response.statusText,
+      errors,
+    );
   } catch {
-    return response.statusText;
+    return new ApiError(response.status, response.statusText);
   }
 }
 
-export async function getContent<T>(path: string, tag: CacheTag): Promise<T> {
+export async function getContent<T>(
+  path: string,
+  tag: CacheTag,
+  locale: Locale,
+): Promise<T> {
   "use cache";
   cacheLife(CONTENT_CACHE_PROFILE);
   cacheTag(tag);
-  return request<T>(path);
+  return request<T>(path, { locale });
 }
 
 export function send<T>(
   path: string,
   body: unknown,
-  method: HttpMethod = HTTP_METHOD.POST,
+  options: Omit<RequestOptions, "method" | "body">,
 ): Promise<T> {
-  return request<T>(path, { method, body });
+  return request<T>(path, { ...options, method: HTTP_METHOD.POST, body });
 }
+
+const refreshesPublishedPage = () =>
+  process.env.NODE_ENV === "production" &&
+  process.env.NEXT_PHASE !== PHASE_PRODUCTION_BUILD;
+
+const isMissing = (error: unknown) =>
+  error instanceof ApiError && error.status === HTTP_STATUS.NOT_FOUND;
 
 export async function orNull<T>(pending: Promise<T>): Promise<T | null> {
   try {
     return await pending;
   } catch (error) {
     unstable_rethrow(error);
+    if (isMissing(error)) return null;
+    if (refreshesPublishedPage()) throw error;
+
     console.error(error);
     return null;
   }

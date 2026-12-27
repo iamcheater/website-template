@@ -1,0 +1,78 @@
+@use "variables" as v;
+@use "mixins" as m;
+
+.contact-form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: v.$space-xl;
+  max-width: v.$form-max-width;
+  margin-top: v.$space-2xl;
+
+  &--sent {
+    @include m.raised;
+    gap: v.$space-xs;
+    padding: v.$space-xl;
+  }
+
+  &__trap {
+    @include m.visually-hidden;
+  }
+
+  &__error {
+    @include m.tone("danger");
+    padding: v.$space-sm v.$space-md;
+    border-radius: v.$radius-sm;
+    font-size: v.$font-size-sm;
+  }
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2xs;
+
+  &__label {
+    font-size: v.$font-size-sm;
+    font-weight: 500;
+  }
+
+  &__optional {
+    margin-left: v.$space-2xs;
+    font-weight: 400;
+    color: m.token("text-muted");
+  }
+
+  &__control {
+    @include m.field-control;
+
+    &[aria-invalid="true"] {
+      border-color: m.token("danger");
+    }
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  &__consent {
+    display: flex;
+    align-items: flex-start;
+    gap: v.$space-xs;
+    font-size: v.$font-size-sm;
+    cursor: pointer;
+
+    input {
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: m.token("accent");
+    }
+  }
+
+  &__error {
+    font-size: v.$font-size-sm;
+    color: m.token("danger");
+  }
+}

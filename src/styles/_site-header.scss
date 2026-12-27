@@ -17,6 +17,23 @@
     min-height: m.token("header-height");
   }
 
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: v.$space-lg;
+
+    @include m.respond-below("mobile") {
+      gap: v.$space-xs;
+    }
+  }
+
+  &__link {
+    border-radius: v.$radius-sm;
+    font-size: v.$font-size-sm;
+    font-weight: 500;
+    color: m.token("text");
+  }
+
   &__brand {
     font-size: v.$font-size-lg;
     font-weight: 700;

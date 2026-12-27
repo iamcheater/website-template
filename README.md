@@ -7,6 +7,7 @@ npm install
 npm run dev
 npm run build
 npm run lint
+npm test
 ```
 
-Copy `.env.example` into `.env.local`, `.env.develop` and `.env.prod`, then fill in the values.
+Copy `.env.example` into `.env.local`, `.env.develop` and `.env.prod`, then fill in the values. The local values are `API_BASE_URL=http://localhost:3060` (the backend template) and `NEXT_PUBLIC_SITE_URL=http://localhost:3000`.
